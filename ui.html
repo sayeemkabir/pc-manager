@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>PC Manager</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 20px; font: 14px/1.4 "Segoe UI", system-ui, sans-serif;
+    background: #0f172a; color: #e2e8f0; user-select: none;
+  }
+  h1 { margin: 0 0 2px; font-size: 18px; }
+  .sub { color: #94a3b8; font-size: 12px; margin-bottom: 16px; }
+  .card { background: #1e293b; border-radius: 12px; padding: 16px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .title { font-weight: 600; }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; margin: 10px 0 14px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #64748b; }
+  .on .dot { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+  .busy .dot { background: #3b82f6; box-shadow: 0 0 8px #3b82f6; }
+  .err .dot { background: #ef4444; }
+  .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button {
+    border: 0; border-radius: 10px; padding: 12px; font: inherit; font-weight: 600;
+    cursor: pointer; color: #fff;
+  }
+  button:disabled { opacity: .35; cursor: default; }
+  #start { background: #16a34a; }
+  #pause { background: #d97706; }
+  #test { background: transparent; color: #93c5fd; padding: 6px 0; font-weight: 500; }
+  label, select { font-size: 13px; }
+  select { background: #0f172a; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 4px 6px; }
+  .opts { margin-top: 14px; display: grid; gap: 10px; }
+  .muted { color: #94a3b8; font-size: 12px; }
+  .foot { margin-top: 14px; color: #64748b; font-size: 11px; text-align: center; }
+</style>
+</head>
+<body>
+  <h1>PC Manager</h1>
+  <div class="sub">Closing this window keeps PC Manager running in the tray.</div>
+
+  <div class="card">
+    <div class="row"><span class="title">Cursor Adjustment</span><span class="muted" id="last"></span></div>
+    <div class="status" id="status"><span class="dot"></span><span id="statusText">Paused</span></div>
+    <div class="buttons">
+      <button id="start">▶ Start</button>
+      <button id="pause">❚❚ Pause</button>
+    </div>
+    <div class="opts">
+      <div class="row">
+        <label for="idle">Move cursor after idle for</label>
+        <select id="idle">
+          <option value="1">1 min</option><option value="2">2 min</option><option value="3">3 min</option>
+          <option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="login">Open at login (in the tray)</label>
+        <input type="checkbox" id="login">
+      </div>
+      <div class="row"><button id="test">Test: move the cursor now</button></div>
+    </div>
+  </div>
+  <div class="foot" id="foot"></div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  function render(s) {
+    $('start').disabled = s.running;
+    $('pause').disabled = !s.running;
+    $('idle').value = String(s.idleMinutes);
+    $('login').checked = s.startAtLogin;
+    $('last').textContent = 'Last move: ' + s.lastNudge;
+    const st = $('status');
+    st.className = 'status ' + (s.error ? 'err' : s.nudging ? 'busy' : s.running ? 'on' : '');
+    $('statusText').textContent = s.error ? 'Error: ' + s.error
+      : s.nudging ? 'Moving cursor…'
+      : s.running ? 'Running · moves after ' + s.idleMinutes + ' min idle' : 'Paused · press Start';
+    $('foot').textContent = 'v' + s.version;
+  }
+  $('start').onclick = () => pcm.start().then(render);
+  $('pause').onclick = () => pcm.pause().then(render);
+  $('test').onclick = () => pcm.test().then(render);
+  $('idle').onchange = (e) => pcm.setIdle(e.target.value).then(render);
+  $('login').onchange = (e) => pcm.setLogin(e.target.checked).then(render);
+  pcm.onState(render);
+  pcm.getState().then(render);
+</script>
+</body>
+</html>
