@@ -68,7 +68,8 @@
     "linux": {
       "target": [
         "AppImage",
-        "deb"
+        "deb",
+        "tar.gz"
       ],
       "category": "Utility",
       "icon": "build/icon.png",
